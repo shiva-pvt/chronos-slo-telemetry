@@ -1,0 +1,15 @@
+{
+  "name": "chronos-slo-telemetry",
+  "version": "1.0.0",
+  "description": "SRE multi-window error-budget burn-rate alerting engine, latency percentile calculator, and W3C traceparent parser.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "author": "Gnanashiva K P (@shiva-pvt)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

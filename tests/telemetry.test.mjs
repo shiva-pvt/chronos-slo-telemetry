@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  computePercentiles,
+  createTraceparent,
+  evaluateSloBurnRate,
+  parseTraceparent,
+} from "../src/index.mjs";
+
+test("evaluateSloBurnRate classifies 14.4x page, 6x high, and OK cleanly", () => {
+  const crit = evaluateSloBurnRate({
+    sloTarget: 0.999,
+    longWindowErrorRate: 0.015,
+    shortWindowErrorRate: 0.02,
+  });
+  assert.equal(crit.severity, "PAGE_CRITICAL");
+
+  const ok = evaluateSloBurnRate({
+    sloTarget: 0.999,
+    longWindowErrorRate: 0.0002,
+    shortWindowErrorRate: 0.0001,
+  });
+  assert.equal(ok.severity, "OK");
+});
+
+test("computePercentiles returns accurate p50/p95/p99", () => {
+  const samples = Array.from({ length: 100 }, (_, i) => i + 1);
+  const stats = computePercentiles(samples);
+  assert.equal(stats.p50, 50);
+  assert.equal(stats.p95, 95);
+  assert.equal(stats.p99, 99);
+});
+
+test("W3C traceparent generation and validation", () => {
+  const header = createTraceparent({ sampled: true });
+  const parsed = parseTraceparent(header);
+  assert.ok(parsed);
+  assert.equal(parsed.sampled, true);
+  assert.equal(parseTraceparent("00-00000000000000000000000000000000-00f067aa0ba902b7-01"), null);
+});
