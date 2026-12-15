@@ -37,4 +37,35 @@ test("W3C traceparent generation and validation", () => {
   assert.ok(parsed);
   assert.equal(parsed.sampled, true);
   assert.equal(parseTraceparent("00-00000000000000000000000000000000-00f067aa0ba902b7-01"), null);
+  assert.equal(parseTraceparent("ff-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-00"), null);
+
+  const unsampled = parseTraceparent(createTraceparent({ sampled: false }));
+  assert.equal(unsampled.sampled, false);
+});
+
+test("evaluateSloBurnRate covers PAGE_HIGH, TICKET, and invalid inputs", () => {
+  const high = evaluateSloBurnRate({
+    sloTarget: 0.999,
+    longWindowErrorRate: 0.006,
+    shortWindowErrorRate: 0.006,
+  });
+  assert.equal(high.severity, "PAGE_HIGH");
+
+  const ticket = evaluateSloBurnRate({
+    sloTarget: 0.999,
+    longWindowErrorRate: 0.001,
+    shortWindowErrorRate: 0.001,
+  });
+  assert.equal(ticket.severity, "TICKET");
+
+  assert.throws(
+    () =>
+      evaluateSloBurnRate({
+        sloTarget: 0.999,
+        longWindowErrorRate: -0.01,
+        shortWindowErrorRate: 0.001,
+      }),
+    RangeError
+  );
+  assert.throws(() => computePercentiles([12, -1]), RangeError);
 });

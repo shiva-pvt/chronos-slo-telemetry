@@ -10,9 +10,22 @@ export function evaluateSloBurnRate({
   longWindowErrorRate,
   shortWindowErrorRate,
 }) {
+  if (!Number.isFinite(sloTarget)) {
+    throw new RangeError("sloTarget must be a finite number strictly between 0 and 1");
+  }
   const errorBudget = 1 - sloTarget;
   if (errorBudget <= 0 || errorBudget >= 1) {
     throw new RangeError("sloTarget must be strictly between 0 and 1");
+  }
+  if (
+    !Number.isFinite(longWindowErrorRate) ||
+    longWindowErrorRate < 0 ||
+    longWindowErrorRate > 1 ||
+    !Number.isFinite(shortWindowErrorRate) ||
+    shortWindowErrorRate < 0 ||
+    shortWindowErrorRate > 1
+  ) {
+    throw new RangeError("Error rates must be finite numbers between 0 and 1");
   }
   const longBurn = Number((longWindowErrorRate / errorBudget).toFixed(2));
   const shortBurn = Number((shortWindowErrorRate / errorBudget).toFixed(2));
@@ -35,6 +48,11 @@ export function evaluateSloBurnRate({
 export function computePercentiles(samplesMs) {
   if (!Array.isArray(samplesMs) || samplesMs.length === 0) {
     throw new Error("samplesMs must be a non-empty array");
+  }
+  for (const sample of samplesMs) {
+    if (!Number.isFinite(sample) || sample < 0) {
+      throw new RangeError("samplesMs entries must be finite non-negative numbers");
+    }
   }
   const sorted = [...samplesMs].sort((a, b) => a - b);
   const pick = (q) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(q * sorted.length) - 1))];
