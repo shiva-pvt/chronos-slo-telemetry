@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  computeErrorBudgetRemaining,
   computePercentiles,
   createTraceparent,
   evaluateSloBurnRate,
@@ -68,4 +69,15 @@ test("evaluateSloBurnRate covers PAGE_HIGH, TICKET, and invalid inputs", () => {
     RangeError
   );
   assert.throws(() => computePercentiles([12, -1]), RangeError);
+});
+
+test("computeErrorBudgetRemaining tracks remaining and exhausted budgets", () => {
+  const ok = computeErrorBudgetRemaining({ sloTarget: 0.999, totalRequests: 10000, failedRequests: 4 });
+  assert.equal(ok.allowedErrors, 10);
+  assert.equal(ok.remainingPct, 60);
+  assert.equal(ok.exhausted, false);
+
+  const burned = computeErrorBudgetRemaining({ sloTarget: 0.999, totalRequests: 10000, failedRequests: 15 });
+  assert.equal(burned.remainingPct, 0);
+  assert.equal(burned.exhausted, true);
 });

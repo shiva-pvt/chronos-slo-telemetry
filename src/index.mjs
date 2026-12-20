@@ -86,3 +86,26 @@ export function createTraceparent({ sampled = true } = {}) {
   const spanId = randomBytes(8).toString("hex");
   return `00-${traceId}-${spanId}-${sampled ? "01" : "00"}`;
 }
+
+/**
+ * Computes remaining error budget for a request window against an SLO target.
+ */
+export function computeErrorBudgetRemaining({ sloTarget = 0.999, totalRequests, failedRequests }) {
+  if (!Number.isFinite(sloTarget) || sloTarget <= 0 || sloTarget >= 1) {
+    throw new RangeError("sloTarget must be a finite number strictly between 0 and 1");
+  }
+  if (!Number.isInteger(totalRequests) || totalRequests <= 0) {
+    throw new RangeError("totalRequests must be a positive integer");
+  }
+  if (!Number.isInteger(failedRequests) || failedRequests < 0 || failedRequests > totalRequests) {
+    throw new RangeError("failedRequests must be an integer between 0 and totalRequests");
+  }
+  const allowedErrors = totalRequests * (1 - sloTarget);
+  const remainingFraction = allowedErrors === 0 ? 0 : Math.max(0, (allowedErrors - failedRequests) / allowedErrors);
+  return {
+    allowedErrors: Number(allowedErrors.toFixed(4)),
+    failedRequests,
+    remainingPct: Number((remainingFraction * 100).toFixed(2)),
+    exhausted: failedRequests > allowedErrors,
+  };
+}
