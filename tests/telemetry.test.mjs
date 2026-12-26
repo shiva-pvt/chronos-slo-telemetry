@@ -6,6 +6,7 @@ import {
   createTraceparent,
   evaluateSloBurnRate,
   parseTraceparent,
+  summarizeSpansByOperation,
 } from "../src/index.mjs";
 
 test("evaluateSloBurnRate classifies 14.4x page, 6x high, and OK cleanly", () => {
@@ -80,4 +81,15 @@ test("computeErrorBudgetRemaining tracks remaining and exhausted budgets", () =>
   const burned = computeErrorBudgetRemaining({ sloTarget: 0.999, totalRequests: 10000, failedRequests: 15 });
   assert.equal(burned.remainingPct, 0);
   assert.equal(burned.exhausted, true);
+});
+
+test("summarizeSpansByOperation groups latencies by operation", () => {
+  const out = summarizeSpansByOperation([
+    { operation: "db.query", durationMs: 12 },
+    { operation: "db.query", durationMs: 28 },
+    { operation: "http.get", durationMs: 45 },
+  ]);
+  assert.equal(out["db.query"].count, 2);
+  assert.equal(out["db.query"].max, 28);
+  assert.equal(out["http.get"].p50, 45);
 });

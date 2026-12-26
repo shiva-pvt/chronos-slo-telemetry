@@ -109,3 +109,22 @@ export function computeErrorBudgetRemaining({ sloTarget = 0.999, totalRequests, 
     exhausted: failedRequests > allowedErrors,
   };
 }
+
+/**
+ * Aggregates span durations grouped by operation name using percentile stats.
+ */
+export function summarizeSpansByOperation(spans) {
+  const groups = new Map();
+  for (const span of spans) {
+    const op = String(span?.operation || "unknown");
+    if (!groups.has(op)) {
+      groups.set(op, []);
+    }
+    groups.get(op).push(span.durationMs);
+  }
+  const summary = {};
+  for (const [op, durations] of groups.entries()) {
+    summary[op] = computePercentiles(durations);
+  }
+  return summary;
+}
